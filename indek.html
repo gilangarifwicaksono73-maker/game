@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Burger Dash - Chef Mania</title>
+    <style>
+        body {
+            background-color: #f7d794;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Arial', sans-serif;
+        }
+
+        #game-container {
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 0 #cf6a17;
+            text-align: center;
+            width: 350px;
+        }
+
+        .order-box {
+            background: #f1f2f6;
+            padding: 10px;
+            border: 3px dashed #706fd3;
+            margin-bottom: 20px;
+            min-height: 50px;
+        }
+
+        .burger-display {
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            height: 200px;
+            margin-bottom: 20px;
+            border-bottom: 5px solid #333;
+        }
+
+        .ingredient {
+            width: 150px;
+            height: 25px;
+            border-radius: 10px;
+            margin: 2px;
+            color: white;
+            font-weight: bold;
+            line-height: 25px;
+            font-size: 12px;
+        }
+
+        /* Warna Bahan */
+        .bun { background-color: #f0932b; }
+        .cheese { background-color: #f9ca24; }
+        .meat { background-color: #6d214f; }
+        .lettuce { background-color: #6ab04c; }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        button {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            transition: transform 0.1s;
+        }
+
+        button:active { transform: scale(0.95); }
+
+        .btn-bun { background: #f0932b; }
+        .btn-meat { background: #6d214f; }
+        .btn-cheese { background: #f9ca24; color: #333; }
+        .btn-lettuce { background: #6ab04c; }
+
+        #timer { font-size: 24px; color: #eb4d4b; font-weight: bold; }
+        #score { font-size: 24px; color: #2ecc71; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>Chef Burger 🍔</h1>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+            <div>Skor: <span id="score">0</span></div>
+            <div id="timer">Waktu: 15</div>
+        </div>
+
+        <div class="order-box">
+            <strong>Pesanan:</strong><br>
+            <span id="target-order">Memuat...</span>
+        </div>
+
+        <div class="burger-display" id="burger-stack">
+            </div>
+
+        <div class="controls">
+            <button class="btn-bun" onclick="addIngredient('Roti')">ROTI</button>
+            <button class="btn-meat" onclick="addIngredient('Daging')">DAGING</button>
+            <button class="btn-cheese" onclick="addIngredient('Keju')">KEJU</button>
+            <button class="btn-lettuce" onclick="addIngredient('Selada')">SELADA</button>
+        </div>
+        <br>
+        <button style="background: #333; width: 100%;" onclick="checkOrder()">SAJIKAN! (ENTER)</button>
+    </div>
+
+    <script>
+        let score = 0;
+        let timeLeft = 15;
+        let currentBurger = [];
+        let targetOrder = [];
+        const ingredients = ["Roti", "Daging", "Keju", "Selada"];
+
+        // Mulai Game
+        function initGame() {
+            generateOrder();
+            let timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').innerText = "Waktu: " + timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    alert("Waktu Habis! Skor Akhir: " + score);
+                    location.reload();
+                }
+            }, 1000);
+        }
+
+        // Buat Pesanan Acak
+        function generateOrder() {
+            targetOrder = ["Roti"]; // Selalu mulai dengan roti bawah
+            let layers = Math.floor(Math.random() * 3) + 2; // Tambah 2-4 bahan acak
+            for (let i = 0; i < layers; i++) {
+                targetOrder.push(ingredients[Math.floor(Math.random() * ingredients.length)]);
+            }
+            targetOrder.push("Roti"); // Selalu tutup dengan roti
+            document.getElementById('target-order').innerText = targetOrder.join(" + ");
+            currentBurger = [];
+            updateDisplay();
+        }
+
+        // Tambah Bahan ke Burger
+        function addIngredient(name) {
+            currentBurger.push(name);
+            updateDisplay();
+        }
+
+        // Update Visual Burger
+        function updateDisplay() {
+            const stack = document.getElementById('burger-stack');
+            stack.innerHTML = "";
+            currentBurger.forEach(ing => {
+                const div = document.createElement('div');
+                div.className = "ingredient " + getClassName(ing);
+                div.innerText = ing;
+                stack.appendChild(div);
+            });
+        }
+
+        function getClassName(name) {
+            if (name === "Roti") return "bun";
+            if (name === "Daging") return "meat";
+            if (name === "Keju") return "cheese";
+            if (name === "Selada") return "lettuce";
+            return "";
+        }
+
+        // Cek apakah masakan benar
+        function checkOrder() {
+            if (JSON.stringify(currentBurger) === JSON.stringify(targetOrder)) {
+                score += 10;
+                timeLeft += 5; // Bonus waktu
+                document.getElementById('score').innerText = score;
+                alert("Enak! +5 Detik");
+                generateOrder();
+            } else {
+                alert("Salah resep! Coba lagi dari awal.");
+                currentBurger = [];
+                updateDisplay();
+            }
+        }
+
+        // Support Tombol Enter
+        document.addEventListener('keydown', (e) => {
+            if (e.key === "Enter") checkOrder();
+        });
+
+        initGame();
+    </script>
+</body>
+</html>
